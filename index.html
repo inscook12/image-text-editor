@@ -36,8 +36,8 @@ const input = document.querySelector('#pin');
 const error = document.querySelector('#error');
 const submit = form.querySelector('button');
 const bytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
-const salt = bytes('9EN0kVytgdqugD4JWhn2Zw==');
-const iv = bytes('2488AC0zEHNJbWP5');
+const salt = bytes('dpZlv48L2Jo6bkZeNDtrXA==');
+const iv = bytes('9qmpwS10fLa2gAef');
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -57,7 +57,7 @@ form.addEventListener('submit', async event => {
       {name:'AES-GCM', length:256}, false, ['decrypt'],
     );
     const payload = await Promise.all(["editor-part-1.txt","editor-part-2.txt","editor-part-3.txt","editor-part-4.txt","editor-part-5.txt","editor-part-6.txt","editor-part-7.txt"].map(async path => {
-      const response = await fetch(path + '?v=ed6a53f159b6');
+      const response = await fetch(path + '?v=a776b79e85f3');
       if (!response.ok) throw new Error('Editor file unavailable');
       return response.text();
     })).catch(() => { throw new Error('편집기 파일을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'); });
