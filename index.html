@@ -17,11 +17,13 @@ button{margin-top:14px;border:0;background:#364fb1;color:white;font-weight:700;c
 button:disabled{opacity:.7;cursor:wait}
 #error{margin:10px 0 0;color:#a12831}
 #error:empty{display:none}
+#browserNotice{color:#36405f;background:#f1f3fb;padding:10px 12px;border-radius:8px;margin:0 0 16px;font-size:14px}
 </style>
 </head>
 <body>
 <main>
   <h1>이미지 텍스트 에디터</h1>
+  <p id="browserNotice" hidden>카카오톡에서 열었어요. 파일을 저장하려면 편집을 시작하기 전에 다른 브라우저로 열어 주세요.</p>
   <form id="unlock">
     <label for="pin">비밀번호</label>
     <input id="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="current-password" aria-describedby="error" required>
@@ -35,9 +37,10 @@ const form = document.querySelector('#unlock');
 const input = document.querySelector('#pin');
 const error = document.querySelector('#error');
 const submit = form.querySelector('button');
+document.querySelector('#browserNotice').hidden = !/KAKAOTALK/i.test(navigator.userAgent);
 const bytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
-const salt = bytes('dpZlv48L2Jo6bkZeNDtrXA==');
-const iv = bytes('9qmpwS10fLa2gAef');
+const salt = bytes('TBnr1aDsxR3K+KwhxJhERQ==');
+const iv = bytes('gpAGcabBJZKNryj9');
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -57,7 +60,7 @@ form.addEventListener('submit', async event => {
       {name:'AES-GCM', length:256}, false, ['decrypt'],
     );
     const payload = await Promise.all(["editor-part-1.txt","editor-part-2.txt","editor-part-3.txt","editor-part-4.txt","editor-part-5.txt","editor-part-6.txt","editor-part-7.txt"].map(async path => {
-      const response = await fetch(path + '?v=a776b79e85f3');
+      const response = await fetch(path + '?v=b3dd00da23af');
       if (!response.ok) throw new Error('Editor file unavailable');
       return response.text();
     })).catch(() => { throw new Error('편집기 파일을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'); });
