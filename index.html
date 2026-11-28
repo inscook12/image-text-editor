@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>이미지 텍스트 에디터</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;font:16px/1.5 system-ui,sans-serif;background:#f4f6fb;color:#202338}
+main{width:min(100%,420px);padding:32px;background:#fff;border:1px solid #e3e6ef;border-radius:18px;box-shadow:0 14px 40px #20233814}
+h1{margin:0 0 24px;font-size:clamp(22px,6vw,29px);letter-spacing:-.04em}
+label{display:block;margin-bottom:8px;font-weight:650}
+input,button{width:100%;min-height:46px;border-radius:9px;font:inherit}
+input{padding:10px 12px;border:1px solid #b6bdcf}
+button{margin-top:14px;border:0;background:#364fb1;color:white;font-weight:700;cursor:pointer}
+button:disabled{opacity:.7;cursor:wait}
+#error{margin:10px 0 0;color:#a12831}
+#error:empty{display:none}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+</style>
+</head>
+<body>
+<main>
+  <h1>이미지 텍스트 에디터</h1>
+  <form id="unlock">
+    <label for="pin">비밀번호</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="current-password" aria-describedby="error" required>
+    <p id="error" role="status" aria-live="polite"></p>
+    <button type="submit">편집기 열기</button>
+  </form>
+</main>
+
+<script>
+const form = document.querySelector('#unlock');
+const input = document.querySelector('#pin');
+const error = document.querySelector('#error');
+const submit = form.querySelector('button');
+const bytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+const salt = bytes('g330iuw7h65gBkkH8AoILA==');
+const iv = bytes('SaS6l21WaZ4SnEmT');
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (submit.disabled) return;
+  if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
+    error.textContent = '이 브라우저에서는 열 수 없어요. 최신 브라우저에서 다시 열어 주세요.';
+    return;
+  }
+  const pin = input.value;
+  input.value = '';
+  error.textContent = '';
+  submit.disabled = true;
+  try {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey(
+      {name:'PBKDF2', salt, iterations:600000, hash:'SHA-256'}, base,
+      {name:'AES-GCM', length:256}, false, ['decrypt'],
+    );
+    const payload = await Promise.all(["editor-part-1.txt","editor-part-2.txt","editor-part-3.txt","editor-part-4.txt","editor-part-5.txt","editor-part-6.txt","editor-part-7.txt"].map(async path => {
+      const response = await fetch(path);
+      if (!response.ok) throw new Error('Editor file unavailable');
+      return response.text();
+    }));
+    const encrypted = bytes(payload.map(part => part.trim()).join(''));
+    const decrypted = await crypto.subtle.decrypt({name:'AES-GCM', iv}, key, encrypted);
+    const stream = new Blob([decrypted]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const frame = document.createElement('iframe');
+    frame.title = '이미지 텍스트 에디터';
+    frame.srcdoc = await new Response(stream).text();
+    document.body.replaceChildren(frame);
+    frame.focus();
+  } catch {
+    error.textContent = '비밀번호가 맞지 않아요.';
+    submit.disabled = false;
+    input.focus();
+  }
+});
+</script>
+</body>
+</html>
